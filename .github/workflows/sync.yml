@@ -1,0 +1,34 @@
+name: Sync from Open GTA 6 Map
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sync data and tiles
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/sync.py
+      - name: Commit changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A mobile data tiles-state.json
+          if git diff --cached --quiet; then
+            echo "Sin cambios"
+          else
+            git commit -m "Sync $(date -u +%Y-%m-%d)"
+            git push
+          fi
